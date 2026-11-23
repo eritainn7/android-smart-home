@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Hero-иллюстрация «умный дом» для экрана входа.
+     Цвета согласованы с градиентом фона AuthScreen (0xFF101E2B .. 0xFF1A4050). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="180dp"
+    android:height="120dp"
+    android:viewportWidth="120"
+    android:viewportHeight="120">
+    <!-- мягкое свечение за домом -->
+    <path
+        android:fillColor="#FF1A3C4B"
+        android:pathData="M26 58 A34 34 0 1 1 94 58 A34 34 0 1 1 26 58 Z" />
+    <!-- корпус дома -->
+    <path
+        android:fillColor="#FF2E6E80"
+        android:pathData="M36 50 H84 V86 H36 Z" />
+    <!-- крыша -->
+    <path
+        android:fillColor="#FF48A8C2"
+        android:pathData="M28 52 L60 26 L92 52 Z" />
+    <!-- дверь -->
+    <path
+        android:fillColor="#FF101E2B"
+        android:pathData="M54 66 H66 V86 H54 Z" />
+    <!-- окно -->
+    <path
+        android:fillColor="#FFEAF6F8"
+        android:pathData="M42 58 H50 V66 H42 Z" />
+    <!-- переплёт окна -->
+    <path
+        android:strokeColor="#FF2E6E80"
+        android:strokeWidth="1.6"
+        android:fillColor="#00000000"
+        android:pathData="M46 58 V66" />
+    <!-- Wi-Fi дуги -->
+    <path
+        android:strokeColor="#FFB8E2EC"
+        android:strokeWidth="3.5"
+        android:fillColor="#00000000"
+        android:pathData="M46 16 a14 14 0 0 1 28 0" />
+    <path
+        android:strokeColor="#FFB8E2EC"
+        android:strokeWidth="3.5"
+        android:fillColor="#00000000"
+        android:pathData="M51 11 a9 9 0 0 1 18 0" />
+    <path
+        android:fillColor="#FFB8E2EC"
+        android:pathData="M58 20 a2 2 0 1 1 4 0 a2 2 0 1 1 -4 0 Z" />
+    <!-- солнце -->
+    <path
+        android:fillColor="#FFFFC55A"
+        android:pathData="M89 20 a7 7 0 1 1 14 0 a7 7 0 1 1 -14 0 Z" />
+    <path
+        android:strokeColor="#FFFFD98A"
+        android:strokeWidth="2.5"
+        android:fillColor="#00000000"
+        android:pathData="M96 32 V37 M104 20 H109" />
+    <!-- капля влажности -->
+    <path
+        android:fillColor="#FF7FD3E6"
+        android:pathData="M24 76 c1.7 1.8 3.4 3.3 3.4 5.2 0 1.9-1.5 3.4-3.4 3.4s-3.4-1.5-3.4-3.4c0-1.9 1.7-3.4 3.4-5.2z" />
+</vector>

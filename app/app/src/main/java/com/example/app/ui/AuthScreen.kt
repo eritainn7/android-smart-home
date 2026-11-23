@@ -1,5 +1,6 @@
 package com.example.app.ui
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -25,12 +26,15 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import com.example.app.R
 import com.example.app.data.AuthRepository
 import kotlinx.coroutines.launch
 
@@ -52,6 +56,14 @@ fun AuthScreen(auth: AuthRepository, onAuthenticated: (String) -> Unit) {
             .verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 54.dp),
         verticalArrangement = Arrangement.Center
     ) {
+        Image(
+            painter = painterResource(R.drawable.ic_hero_smart_home),
+            contentDescription = null,
+            modifier = Modifier
+                .fillMaxWidth()
+                .align(Alignment.CenterHorizontally)
+        )
+        Spacer(Modifier.height(20.dp))
         Text("Дом начинается здесь", style = MaterialTheme.typography.headlineMedium, color = Color.White)
         Spacer(Modifier.height(8.dp))
         Text("Устройства, комнаты и состояние дома — в одном месте.", color = Color(0xFFB4CBD1))

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Термометр — иконка устройства с температурным датчиком -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- шток -->
+    <path
+        android:fillColor="#FF000000"
+        android:pathData="M10 3 H14 V15 H10 Z" />
+    <!-- колба -->
+    <path
+        android:fillColor="#FF000000"
+        android:pathData="M9.5 17 A2.5 2.5 0 1 1 14.5 17 A2.5 2.5 0 1 1 9.5 17 Z" />
+</vector>

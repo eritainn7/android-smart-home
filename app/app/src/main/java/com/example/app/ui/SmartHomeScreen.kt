@@ -1,11 +1,27 @@
 package com.example.app.ui
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.LinearOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -14,6 +30,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -23,9 +40,17 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import androidx.lifecycle.viewmodel.compose.viewModel
 import org.json.JSONObject
+import com.example.app.R
 import com.example.app.data.DeviceEvents
 import com.example.app.data.HomeRepository
 import com.example.app.data.SessionStore
@@ -71,7 +96,14 @@ fun SmartHomeScreen(repository: HomeRepository, session: SessionStore, deviceEve
             Text("Группы", style = MaterialTheme.typography.titleMedium)
             LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.weight(0.3f, fill = false)) {
                 items(state.groups, key = { it.id }) { group ->
-                    FilterChip(selected = group.id == state.selectedGroupId, onClick = { vm.selectGroup(group.id) }, label = { Text(group.name) })
+                    FilterChip(
+                        selected = group.id == state.selectedGroupId,
+                        onClick = { vm.selectGroup(group.id) },
+                        label = { Text(group.name) },
+                        leadingIcon = {
+                            Icon(painterResource(R.drawable.ic_group), contentDescription = null, modifier = Modifier.size(18.dp))
+                        }
+                    )
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -86,6 +118,13 @@ fun SmartHomeScreen(repository: HomeRepository, session: SessionStore, deviceEve
                     Card(shape = RoundedCornerShape(18.dp), elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)) {
                         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(
+                                    painter = painterResource(deviceIconRes(device.properties)),
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(32.dp)
+                                )
+                                Spacer(Modifier.width(10.dp))
                                 Text(device.name, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
                                 TextButton(onClick = { vm.deleteDevice(device.id) }) { Text("Удалить") }
                             }
@@ -98,6 +137,8 @@ fun SmartHomeScreen(repository: HomeRepository, session: SessionStore, deviceEve
             }
         }
     }
+    if (state.addingDevice) AddingChipAnimation()
+    if (state.creatingGroup) GroupCreatedAnimation()
     if (showGroupDialog) AlertDialog(
         onDismissRequest = { showGroupDialog = false },
         title = { Text("Новая группа") },
@@ -115,6 +156,144 @@ fun SmartHomeScreen(repository: HomeRepository, session: SessionStore, deviceEve
         confirmButton = { TextButton(onClick = { if (deviceName.isNotBlank() && homieId.matches(Regex("[A-Za-z0-9_-]{1,64}"))) { vm.addDevice(deviceName, homieId); deviceName = ""; homieId = ""; showDeviceDialog = false } }) { Text("Добавить") } },
         dismissButton = { TextButton(onClick = { showDeviceDialog = false }) { Text("Отмена") } }
     )
+}
+
+/** Полноэкранная анимация после создания группы: робот наклоняет корпус вправо
+ *  на 45° и машет правой рукой, затем возвращается в исходную позицию (~3 с). */
+@Composable
+private fun GroupCreatedAnimation() {
+    val bodyTilt = remember { Animatable(0f) }
+    val armWave = remember { Animatable(0f) }
+    LaunchedEffect(Unit) {
+        val tiltJob = launch {
+            bodyTilt.animateTo(45f, tween(700, easing = LinearOutSlowInEasing))
+            delay(1300) // держим наклон, пока робот машет рукой
+            bodyTilt.animateTo(0f, tween(700, easing = LinearEasing))
+        }
+        launch {
+            delay(450)
+            repeat(3) {
+                armWave.animateTo(80f, tween(220, easing = LinearOutSlowInEasing))
+                armWave.animateTo(20f, tween(220, easing = LinearEasing))
+            }
+            armWave.animateTo(0f, tween(250))
+        }
+        tiltJob.join()
+    }
+    Box(
+        Modifier.fillMaxSize().background(Color(0xCC000000)),
+        contentAlignment = Alignment.Center
+    ) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(26.dp)) {
+            DancingRobot(bodyTilt = bodyTilt.value, armWave = armWave.value)
+            Text("Группа создана!", style = MaterialTheme.typography.titleMedium, color = Color.White)
+        }
+    }
+}
+
+/** Робот, собранный из Composable-фигур. bodyTilt — наклон всего корпуса (°), armWave — взмах правой руки (°). */
+@Composable
+private fun DancingRobot(bodyTilt: Float, armWave: Float) {
+    Column(
+        Modifier.graphicsLayer {
+            rotationZ = bodyTilt
+            transformOrigin = TransformOrigin(0.5f, 1f) // наклон от «ног»
+        },
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(3.dp)
+    ) {
+        // антенна
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Box(Modifier.size(10.dp).background(Color(0xFFFFC55A), CircleShape))
+            Box(Modifier.width(4.dp).height(18.dp).background(Color(0xFF7FD3E6), RoundedCornerShape(2.dp)))
+        }
+        // голова с «глазами»
+        Box(
+            Modifier.size(width = 76.dp, height = 50.dp).background(Color(0xFF255E73), RoundedCornerShape(12.dp)),
+            contentAlignment = Alignment.Center
+        ) {
+            Row(horizontalArrangement = Arrangement.spacedBy(26.dp)) {
+                LedDot(0.1f, 12.dp, Color(0xFFFFC55A), Modifier)
+                LedDot(0.6f, 12.dp, Color(0xFF7FD3E6), Modifier)
+            }
+        }
+        // корпус + руки
+        Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            // левая рука (неподвижна)
+            Box(Modifier.size(width = 16.dp, height = 64.dp).background(Color(0xFF2E6E80), RoundedCornerShape(8.dp)))
+            // торс
+            Box(
+                Modifier.size(width = 58.dp, height = 76.dp).background(Color(0xFF2E6E80), RoundedCornerShape(10.dp)),
+                contentAlignment = Alignment.Center
+            ) {
+                Box(Modifier.align(Alignment.TopCenter).padding(top = 10.dp).size(14.dp).background(Color(0xFF7FD3E6), CircleShape))
+                Box(Modifier.align(Alignment.BottomCenter).padding(bottom = 8.dp).size(width = 40.dp, height = 16.dp).background(Color(0xFF101E2B), RoundedCornerShape(4.dp)))
+            }
+            // правая рука (машет): вращение вокруг плеча
+            Box(
+                Modifier.graphicsLayer {
+                    rotationZ = armWave
+                    transformOrigin = TransformOrigin(0.5f, 0f)
+                }
+            ) {
+                Box(Modifier.size(width = 16.dp, height = 64.dp).background(Color(0xFF2E6E80), RoundedCornerShape(8.dp)))
+            }
+        }
+    }
+}
+
+/** Полноэкранная анимация «микросхема с мигающими светодиодами»,
+ *  показывается, пока устройство добавляется (+ немного сверху — пауза в ViewModel). */
+@Composable
+private fun AddingChipAnimation() {
+    Box(
+        Modifier.fillMaxSize().background(Color(0xB3000000)),
+        contentAlignment = Alignment.Center
+    ) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(22.dp)) {
+            Box(Modifier.size(160.dp), contentAlignment = Alignment.Center) {
+                // светодиоды по углам микросхемы мигают в разных фазах
+                LedDot(0.1f, 14.dp, Color(0xFF7FD3E6), Modifier.align(Alignment.TopStart).offset(x = 8.dp, y = 8.dp))
+                LedDot(0.5f, 14.dp, Color(0xFF7FD3E6), Modifier.align(Alignment.TopEnd).offset(x = (-8).dp, y = 8.dp))
+                LedDot(0.3f, 14.dp, Color(0xFFFFC55A), Modifier.align(Alignment.BottomStart).offset(x = 8.dp, y = (-8).dp))
+                LedDot(0.8f, 14.dp, Color(0xFFFFC55A), Modifier.align(Alignment.BottomEnd).offset(x = (-8).dp, y = (-8).dp))
+                // микросхема
+                Icon(
+                    painter = painterResource(R.drawable.ic_device),
+                    contentDescription = null,
+                    tint = Color.White,
+                    modifier = Modifier.size(104.dp)
+                )
+            }
+            Text("Добавляем устройство…", style = MaterialTheme.typography.titleMedium, color = Color.White)
+        }
+    }
+}
+
+/** Один мигающий светодиод. phase задаёт фазу мигания, чтобы LED мигали несинхронно. */
+@Composable
+private fun LedDot(phase: Float, size: Dp, color: Color, modifier: Modifier) {
+    val transition = rememberInfiniteTransition(label = "led")
+    val alpha by transition.animateFloat(
+        initialValue = phase,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(420), RepeatMode.Reverse),
+        label = "ledAlpha"
+    )
+    Box(modifier.size(size).background(color.copy(alpha = alpha), CircleShape))
+}
+
+/** Выбирает иконку устройства по его свойствам (homie-протокол).
+ *  Каждое свойство — датчик/исполнительный орган, по имени которого определяем тип. */
+private fun deviceIconRes(properties: JSONObject): Int {
+    val keys = properties.keys().asSequence().map { it.lowercase() }.toList()
+    return when {
+        keys.any { it.contains("humid") || it.contains("moist") } -> R.drawable.ic_humidity
+        keys.any { it.contains("temp") } -> R.drawable.ic_thermometer
+        keys.any { it.contains("light") || it.contains("lumin") } -> R.drawable.ic_lightbulb
+        keys.any { it.contains("switch") || it.contains("power") || it.contains("plug") } -> R.drawable.ic_switch
+        else -> R.drawable.ic_device
+    }
 }
 
 private class SmartHomeViewModelFactory(

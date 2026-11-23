@@ -8,6 +8,7 @@ import com.example.app.data.HomeGroup
 import com.example.app.data.HomeRepository
 import com.example.app.data.SessionStore
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
@@ -17,6 +18,8 @@ data class HomeUiState(
     val devices: List<HomeDevice> = emptyList(),
     val selectedGroupId: String? = null,
     val isLoading: Boolean = false,
+    val addingDevice: Boolean = false,
+    val creatingGroup: Boolean = false,
     val error: String? = null,
     val info: String? = null,
     val liveEvent: String? = null
@@ -77,6 +80,10 @@ class SmartHomeViewModel(
 
     fun createGroup(name: String) = viewModelScope.launch {
         val token = session.token() ?: return@launch
+        _state.value = _state.value.copy(creatingGroup = true, error = null, info = null)
+        val startedAt = System.currentTimeMillis()
+        // Минимальное время показа анимации робота — 3 секунды, чтобы пользователь успел её посмотреть.
+        val minShowMs = 3000L
         try {
             val group = repository.createGroup(token, name)
             _state.value = _state.value.copy(info = "Группа добавлена", selectedGroupId = group.id)
@@ -85,12 +92,20 @@ class SmartHomeViewModel(
             throw cancelled
         } catch (error: Exception) {
             _state.value = _state.value.copy(error = error.message ?: "Не удалось создать группу")
+        } finally {
+            val remaining = minShowMs - (System.currentTimeMillis() - startedAt)
+            if (remaining > 0) delay(remaining)
+            _state.value = _state.value.copy(creatingGroup = false)
         }
     }
 
     fun addDevice(name: String, homieId: String) = viewModelScope.launch {
         val token = session.token() ?: return@launch
         val groupId = _state.value.selectedGroupId ?: run { _state.value = _state.value.copy(error = "Сначала выберите группу"); return@launch }
+        _state.value = _state.value.copy(addingDevice = true, error = null, info = null)
+        val startedAt = System.currentTimeMillis()
+        // Минимальное время показа анимации «микросхема с LED», чтобы пользователь успел её заметить.
+        val minShowMs = 2200L
         try {
             repository.addDevice(token, groupId, name, homieId)
             _state.value = _state.value.copy(info = "Устройство добавлено")
@@ -99,6 +114,10 @@ class SmartHomeViewModel(
             throw cancelled
         } catch (error: Exception) {
             _state.value = _state.value.copy(error = error.message ?: "Не удалось добавить устройство")
+        } finally {
+            val remaining = minShowMs - (System.currentTimeMillis() - startedAt)
+            if (remaining > 0) delay(remaining)
+            _state.value = _state.value.copy(addingDevice = false)
         }
     }
 
