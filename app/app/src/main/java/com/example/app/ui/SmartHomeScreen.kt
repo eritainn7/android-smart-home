@@ -72,18 +72,21 @@ fun SmartHomeScreen(repository: HomeRepository, session: SessionStore, deviceEve
             }
         }
     }
-    Scaffold { padding ->
+    Scaffold(
+        modifier = Modifier.fillMaxSize().background(Brush.verticalGradient(AppColors.Gradient)),
+        containerColor = Color.Transparent
+    ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.weight(1f)) {
-                    Text("Мой дом", style = MaterialTheme.typography.headlineMedium)
-                    Text("Управление устройствами", style = MaterialTheme.typography.bodyMedium)
+                    Text("Мой дом", style = MaterialTheme.typography.headlineMedium, color = Color.White)
+                    Text("Управление устройствами", style = MaterialTheme.typography.bodyMedium, color = AppColors.TextMuted)
                 }
-                TextButton(onClick = onLogout) { Text("Выйти") }
+                TextButton(onClick = onLogout, colors = ButtonDefaults.textButtonColors(contentColor = Color.White)) { Text("Выйти") }
             }
-            state.error?.let { Text(it, color = MaterialTheme.colorScheme.error); TextButton(onClick = vm::dismissMessages) { Text("Закрыть") } }
-            state.info?.let { Text(it, color = MaterialTheme.colorScheme.primary); TextButton(onClick = vm::dismissMessages) { Text("Ок") } }
-            Text("Группы", style = MaterialTheme.typography.titleMedium)
+            state.error?.let { Text(it, color = MaterialTheme.colorScheme.error); TextButton(onClick = vm::dismissMessages, colors = ButtonDefaults.textButtonColors(contentColor = Color.White)) { Text("Закрыть") } }
+            state.info?.let { Text(it, color = AppColors.LightTeal); TextButton(onClick = vm::dismissMessages, colors = ButtonDefaults.textButtonColors(contentColor = Color.White)) { Text("Ок") } }
+            Text("Группы", style = MaterialTheme.typography.titleMedium, color = AppColors.TextSection)
             LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.weight(0.3f, fill = false)) {
                 items(state.groups, key = { it.id }) { group ->
                     FilterChip(
@@ -92,35 +95,65 @@ fun SmartHomeScreen(repository: HomeRepository, session: SessionStore, deviceEve
                         label = { Text(group.name) },
                         leadingIcon = {
                             Icon(painterResource(R.drawable.ic_group), contentDescription = null, modifier = Modifier.size(18.dp))
-                        }
+                        },
+                        colors = FilterChipDefaults.filterChipColors(
+                            containerColor = Color(0x1AFFFFFF),
+                            labelColor = AppColors.TextMuted,
+                            iconColor = AppColors.TextMuted,
+                            selectedContainerColor = AppColors.Primary,
+                            selectedLabelColor = Color.White,
+                            selectedLeadingIconColor = Color.White
+                        ),
+                        border = FilterChipDefaults.filterChipBorder(
+                            enabled = true,
+                            selected = group.id == state.selectedGroupId,
+                            borderColor = AppColors.Primary,
+                            selectedBorderColor = AppColors.Primary
+                        )
                     )
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(onClick = { showGroupDialog = true }) { Text("Добавить группу") }
-                OutlinedButton(onClick = { showDeviceDialog = true }, enabled = state.selectedGroupId != null) { Text("Добавить устройство") }
+                OutlinedButton(
+                    onClick = { showGroupDialog = true },
+                    border = BorderStroke(1.dp, AppColors.Primary),
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White)
+                ) { Text("Добавить группу") }
+                OutlinedButton(
+                    onClick = { showDeviceDialog = true },
+                    enabled = state.selectedGroupId != null,
+                    border = BorderStroke(1.dp, AppColors.Primary),
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White)
+                ) { Text("Добавить устройство") }
             }
-            Text("Устройства", style = MaterialTheme.typography.titleMedium)
-            if (state.isLoading) CircularProgressIndicator()
-            if (state.groups.isEmpty() && !state.isLoading) Text("Групп пока нет. Создайте группу, чтобы добавить устройство.")
+            Text("Устройства", style = MaterialTheme.typography.titleMedium, color = AppColors.TextSection)
+            if (state.isLoading) CircularProgressIndicator(color = AppColors.LightTeal)
+            if (state.groups.isEmpty() && !state.isLoading) Text("Групп пока нет. Создайте группу, чтобы добавить устройство.", color = AppColors.TextMuted)
             LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.weight(1f)) {
                 items(state.devices, key = { it.id }) { device ->
-                    Card(shape = RoundedCornerShape(18.dp), elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)) {
+                    Card(
+                        shape = RoundedCornerShape(18.dp),
+                        colors = CardDefaults.cardColors(containerColor = AppColors.CardWhite),
+                        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+                    ) {
                         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Icon(
                                     painter = painterResource(deviceIconRes(device.properties)),
                                     contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary,
+                                    tint = AppColors.Primary,
                                     modifier = Modifier.size(32.dp)
                                 )
                                 Spacer(Modifier.width(10.dp))
-                                Text(device.name, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-                                TextButton(onClick = { vm.deleteDevice(device.id) }) { Text("Удалить") }
+                                Text(device.name, style = MaterialTheme.typography.titleMedium, color = AppColors.CardText, modifier = Modifier.weight(1f))
+                                TextButton(onClick = { vm.deleteDevice(device.id) }, colors = ButtonDefaults.textButtonColors(contentColor = AppColors.Danger)) { Text("Удалить") }
                             }
-                            Text("ID: ${device.homieDeviceId}", style = MaterialTheme.typography.bodySmall)
+                            Text("ID: ${device.homieDeviceId}", style = MaterialTheme.typography.bodySmall, color = AppColors.CardSubtext)
                             val temperature = (liveTemperature[device.id] ?: device.properties.optString("temperature")).takeIf { it.isNotBlank() }
-                            Text(if (temperature != null) "Температура: $temperature °C" else "Ожидаем данные устройства")
+                            Text(
+                                if (temperature != null) "Температура: $temperature °C" else "Ожидаем данные устройства",
+                                color = if (temperature != null) AppColors.PrimaryDark else AppColors.CardSubtext
+                            )
                         }
                     }
                 }
