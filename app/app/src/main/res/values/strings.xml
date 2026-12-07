@@ -1,3 +1,16 @@
 <resources>
-    <string name="app_name">app</string>
+    <string name="app_name">Умный дом</string>
+    <string name="tasks_title">Задачи устройства</string>
+    <string name="tasks_subtitle">Запланируйте действие для выбранного устройства</string>
+    <string name="task_description_label">Описание задачи</string>
+    <string name="task_description_hint">Например: включить обогрев в 18:00</string>
+    <string name="task_save">Сохранить задачу</string>
+    <string name="task_list_title">Сохранённые задачи</string>
+    <string name="tasks_empty">Для этого устройства пока нет задач. Добавьте первую задачу выше.</string>
+    <string name="task_delete">Удалить задачу</string>
+    <string name="task_saved">Задача сохранена</string>
+    <string name="task_deleted">Задача удалена</string>
+    <string name="task_missing_description">Введите описание задачи</string>
+    <string name="task_device_unknown">Устройство</string>
+    <string name="task_back">Назад</string>
 </resources>
