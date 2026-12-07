@@ -33,11 +33,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import org.json.JSONObject
+import android.content.Intent
 import com.example.app.R
+import com.example.app.TasksActivity
 import com.example.app.data.DeviceEvents
 import com.example.app.data.HomeRepository
 import com.example.app.data.SessionStore
@@ -48,6 +51,7 @@ import com.example.app.viewmodels.SmartHomeViewModel
 
 @Composable
 fun SmartHomeScreen(repository: HomeRepository, session: SessionStore, deviceEvents: DeviceEvents, onLogout: () -> Unit) {
+    val context = LocalContext.current
     val vm: SmartHomeViewModel = viewModel(factory = SmartHomeViewModelFactory(repository, session, deviceEvents))
     val state by vm.state.collectAsState()
     var showGroupDialog by remember { mutableStateOf(false) }
@@ -82,6 +86,12 @@ fun SmartHomeScreen(repository: HomeRepository, session: SessionStore, deviceEve
                     Text("Мой дом", style = MaterialTheme.typography.headlineMedium, color = Color.White)
                     Text("Управление устройствами", style = MaterialTheme.typography.bodyMedium, color = AppColors.TextMuted)
                 }
+                OutlinedButton(
+                    onClick = { context.startActivity(Intent(context, TasksActivity::class.java)) },
+                    border = BorderStroke(1.dp, AppColors.Primary),
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White)
+                ) { Text("Задачи") }
+                Spacer(Modifier.width(8.dp))
                 TextButton(onClick = onLogout, colors = ButtonDefaults.textButtonColors(contentColor = Color.White)) { Text("Выйти") }
             }
             state.error?.let { Text(it, color = MaterialTheme.colorScheme.error); TextButton(onClick = vm::dismissMessages, colors = ButtonDefaults.textButtonColors(contentColor = Color.White)) { Text("Закрыть") } }
@@ -132,6 +142,14 @@ fun SmartHomeScreen(repository: HomeRepository, session: SessionStore, deviceEve
             LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.weight(1f)) {
                 items(state.devices, key = { it.id }) { device ->
                     Card(
+                        onClick = {
+                            context.startActivity(
+                                Intent(context, TasksActivity::class.java).apply {
+                                    putExtra(TasksActivity.EXTRA_DEVICE_ID, device.id)
+                                    putExtra(TasksActivity.EXTRA_DEVICE_NAME, device.name)
+                                }
+                            )
+                        },
                         shape = RoundedCornerShape(18.dp),
                         colors = CardDefaults.cardColors(containerColor = AppColors.CardWhite),
                         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
