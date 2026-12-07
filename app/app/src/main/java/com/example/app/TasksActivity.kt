@@ -1,0 +1,197 @@
+package com.example.app
+
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import com.example.app.data.DeviceTask
+import com.example.app.data.TaskDatabase
+import com.example.app.ui.themes.AppColors
+import com.example.app.ui.themes.SmartHomeTheme
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+class TasksActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        val deviceId = intent.getStringExtra(EXTRA_DEVICE_ID).orEmpty()
+        val deviceName = intent.getStringExtra(EXTRA_DEVICE_NAME)
+            ?: getString(R.string.task_device_unknown)
+        setContent {
+            SmartHomeTheme {
+                TasksScreen(
+                    database = remember { TaskDatabase(applicationContext) },
+                    deviceId = deviceId,
+                    deviceName = deviceName,
+                    onBack = ::finish
+                )
+            }
+        }
+    }
+
+    companion object {
+        const val EXTRA_DEVICE_ID = "device_id"
+        const val EXTRA_DEVICE_NAME = "device_name"
+    }
+}
+
+@Composable
+private fun TasksScreen(
+    database: TaskDatabase,
+    deviceId: String,
+    deviceName: String,
+    onBack: () -> Unit
+) {
+    var description by remember { mutableStateOf("") }
+    var tasks by remember { mutableStateOf<List<DeviceTask>>(emptyList()) }
+    val context = LocalContext.current
+    val snackbar = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+
+    fun reload() {
+        scope.launch { tasks = withContext(Dispatchers.IO) { database.getTasks(deviceId) } }
+    }
+
+    LaunchedEffect(deviceId) { reload() }
+    Scaffold(
+        modifier = Modifier.fillMaxSize().background(Brush.verticalGradient(AppColors.Gradient)),
+        containerColor = Color.Transparent,
+        snackbarHost = { SnackbarHost(snackbar) }
+    ) { padding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding)
+                .padding(horizontal = 20.dp, vertical = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                IconButton(onClick = onBack) {
+                    Text("‹", style = MaterialTheme.typography.headlineMedium, color = Color.White)
+                }
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(stringResource(R.string.tasks_title), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = Color.White)
+                    Text(deviceName, color = AppColors.LightTeal)
+                }
+                Image(
+                    painter = painterResource(R.drawable.ic_smart_home),
+                    contentDescription = null,
+                    modifier = Modifier.size(62.dp)
+                )
+            }
+
+            Card(colors = CardDefaults.cardColors(containerColor = AppColors.CardWhite)) {
+                Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(stringResource(R.string.tasks_subtitle), style = MaterialTheme.typography.titleMedium, color = AppColors.CardText)
+                    OutlinedTextField(
+                        value = description,
+                        onValueChange = { description = it },
+                        modifier = Modifier.fillMaxWidth(),
+                        label = { Text(stringResource(R.string.task_description_label)) },
+                        placeholder = { Text(stringResource(R.string.task_description_hint)) },
+                        minLines = 3,
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = AppColors.Primary,
+                            unfocusedBorderColor = AppColors.CardSubtext,
+                            focusedTextColor = AppColors.CardText,
+                            unfocusedTextColor = AppColors.CardText,
+                            cursorColor = AppColors.Primary,
+                            focusedLabelColor = AppColors.Primary,
+                            unfocusedLabelColor = AppColors.CardSubtext,
+                            focusedPlaceholderColor = AppColors.CardSubtext,
+                            unfocusedPlaceholderColor = AppColors.CardSubtext
+                        )
+                    )
+                    Button(
+                        onClick = {
+                            val text = description.trim()
+                            if (text.isEmpty()) {
+                                scope.launch { snackbar.showSnackbar(context.getString(R.string.task_missing_description)) }
+                            } else {
+                                scope.launch {
+                                    withContext(Dispatchers.IO) { database.addTask(deviceId, text) }
+                                    description = ""
+                                    reload()
+                                    snackbar.showSnackbar(context.getString(R.string.task_saved))
+                                }
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = ButtonDefaults.buttonColors(containerColor = AppColors.Primary, contentColor = Color.White)
+                    ) { Text(stringResource(R.string.task_save)) }
+                }
+            }
+
+            Text(stringResource(R.string.task_list_title), style = MaterialTheme.typography.titleLarge, color = AppColors.TextSection)
+            if (tasks.isEmpty()) {
+                Text(stringResource(R.string.tasks_empty), color = AppColors.TextMuted)
+            } else {
+                LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                    items(tasks, key = { it.id }) { task ->
+                        Card(
+                            modifier = Modifier.fillMaxWidth(),
+                            colors = CardDefaults.cardColors(containerColor = AppColors.CardWhite)
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth().padding(14.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(task.description, modifier = Modifier.weight(1f), color = AppColors.CardText)
+                                IconButton(onClick = {
+                                    scope.launch {
+                                        withContext(Dispatchers.IO) { database.deleteTask(task.id) }
+                                        reload()
+                                        snackbar.showSnackbar(context.getString(R.string.task_deleted))
+                                    }
+                                }) {
+                                    Text("×", style = MaterialTheme.typography.titleLarge, color = AppColors.Danger)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
