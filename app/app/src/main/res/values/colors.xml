@@ -7,4 +7,9 @@
     <color name="teal_700">#FF018786</color>
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
+    <color name="home_ink">#17352F</color>
+    <color name="home_leaf">#377A5B</color>
+    <color name="home_mist">#EAF2ED</color>
+    <color name="home_sun">#E7A94B</color>
+    <color name="home_paper">#F7F9F6</color>
 </resources>
