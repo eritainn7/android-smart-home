@@ -4,6 +4,17 @@
 
    <uses-permission android:name="android.permission.INTERNET" /> -->
 
+    <!-- Голосовой ввод (TasksActivity): на Android 11+ без этого блока
+         resolveActivity() для RecognizerIntent возвращает null. -->
+    <queries>
+        <intent>
+            <action android:name="android.speech.RecognitionService" />
+        </intent>
+        <intent>
+            <action android:name="android.speech.action.RECOGNIZE_SPEECH" />
+        </intent>
+    </queries>
+
     <application
         android:usesCleartextTraffic="true"
         android:allowBackup="true"
