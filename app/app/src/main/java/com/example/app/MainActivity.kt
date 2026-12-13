@@ -7,6 +7,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -21,6 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import com.example.app.data.ApiClient
 import com.example.app.ui.themes.SmartHomeTheme
+import com.example.app.ui.ShakeToRecolor
 import com.example.app.data.AuthRepository
 import com.example.app.data.DeviceEvents
 import com.example.app.data.HomeRepository
@@ -35,7 +37,10 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             SmartHomeTheme {
-                Surface(modifier = Modifier.fillMaxSize()) {
+                Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+                    // Тряска телефона предлагает сменить палитру: цвета меняются
+                    // только после подтверждения в модальном окне.
+                    ShakeToRecolor()
                     SmartHomeApp()
                 }
             }
