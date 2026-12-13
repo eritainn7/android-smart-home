@@ -19,7 +19,10 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -38,7 +41,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -47,6 +49,7 @@ import com.example.app.data.DeviceTask
 import com.example.app.data.TaskDatabase
 import com.example.app.ui.themes.AppColors
 import com.example.app.ui.themes.SmartHomeTheme
+import com.example.app.ui.voice.rememberVoiceRecognizer
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -85,13 +88,36 @@ private fun TasksScreen(
 ) {
     var description by remember { mutableStateOf("") }
     var tasks by remember { mutableStateOf<List<DeviceTask>>(emptyList()) }
-    val context = LocalContext.current
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
+
+    // Строки читаем через stringResource в composable-скоупе, а в лямбдах/корутинах
+    // используем уже готовый текст: context.getString() из LocalContext.current
+    // небезопасен (lint LocalContextGetResourceValueCall).
+    val voicePrompt = stringResource(R.string.task_voice_prompt)
+    val voiceUnavailable = stringResource(R.string.task_voice_unavailable)
+    val voiceEmpty = stringResource(R.string.task_voice_empty)
+    val missingDescription = stringResource(R.string.task_missing_description)
+    val taskSaved = stringResource(R.string.task_saved)
+    val taskDeleted = stringResource(R.string.task_deleted)
 
     fun reload() {
         scope.launch { tasks = withContext(Dispatchers.IO) { database.getTasks(deviceId) } }
     }
+
+    val startVoiceInput = rememberVoiceRecognizer(
+        prompt = voicePrompt,
+        onUnavailable = {
+            scope.launch { snackbar.showSnackbar(voiceUnavailable) }
+        },
+        onEmptyResult = {
+            scope.launch { snackbar.showSnackbar(voiceEmpty) }
+        },
+        onResult = { spoken ->
+            // дописываем в конец, чтобы не потерять уже введённый текст
+            description = if (description.isBlank()) spoken else description.trimEnd() + " " + spoken
+        }
+    )
 
     LaunchedEffect(deviceId) { reload() }
     Scaffold(
@@ -124,36 +150,60 @@ private fun TasksScreen(
             Card(colors = CardDefaults.cardColors(containerColor = AppColors.CardWhite)) {
                 Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text(stringResource(R.string.tasks_subtitle), style = MaterialTheme.typography.titleMedium, color = AppColors.CardText)
-                    OutlinedTextField(
-                        value = description,
-                        onValueChange = { description = it },
+                    Row(
                         modifier = Modifier.fillMaxWidth(),
-                        label = { Text(stringResource(R.string.task_description_label)) },
-                        placeholder = { Text(stringResource(R.string.task_description_hint)) },
-                        minLines = 3,
-                        colors = OutlinedTextFieldDefaults.colors(
-                            focusedBorderColor = AppColors.Primary,
-                            unfocusedBorderColor = AppColors.CardSubtext,
-                            focusedTextColor = AppColors.CardText,
-                            unfocusedTextColor = AppColors.CardText,
-                            cursorColor = AppColors.Primary,
-                            focusedLabelColor = AppColors.Primary,
-                            unfocusedLabelColor = AppColors.CardSubtext,
-                            focusedPlaceholderColor = AppColors.CardSubtext,
-                            unfocusedPlaceholderColor = AppColors.CardSubtext
+                        verticalAlignment = Alignment.Bottom,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        OutlinedTextField(
+                            value = description,
+                            onValueChange = { description = it },
+                            modifier = Modifier.weight(1f),
+                            label = { Text(stringResource(R.string.task_description_label)) },
+                            placeholder = { Text(stringResource(R.string.task_description_hint)) },
+                            minLines = 3,
+                            colors = OutlinedTextFieldDefaults.colors(
+                                focusedBorderColor = AppColors.Primary,
+                                unfocusedBorderColor = AppColors.CardSubtext,
+                                focusedTextColor = AppColors.CardText,
+                                unfocusedTextColor = AppColors.CardText,
+                                cursorColor = AppColors.Primary,
+                                focusedLabelColor = AppColors.Primary,
+                                unfocusedLabelColor = AppColors.CardSubtext,
+                                focusedPlaceholderColor = AppColors.CardSubtext,
+                                unfocusedPlaceholderColor = AppColors.CardSubtext
+                            )
                         )
+                        FilledIconButton(
+                            onClick = startVoiceInput,
+                            modifier = Modifier.size(56.dp),
+                            colors = IconButtonDefaults.filledIconButtonColors(
+                                containerColor = AppColors.Primary,
+                                contentColor = Color.White
+                            )
+                        ) {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_microphone),
+                                contentDescription = stringResource(R.string.task_voice_input)
+                            )
+                        }
+                    }
+                    Text(
+                        stringResource(R.string.task_voice_hint),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = AppColors.CardSubtext
                     )
                     Button(
                         onClick = {
                             val text = description.trim()
                             if (text.isEmpty()) {
-                                scope.launch { snackbar.showSnackbar(context.getString(R.string.task_missing_description)) }
+                                scope.launch { snackbar.showSnackbar(missingDescription) }
                             } else {
                                 scope.launch {
                                     withContext(Dispatchers.IO) { database.addTask(deviceId, text) }
                                     description = ""
                                     reload()
-                                    snackbar.showSnackbar(context.getString(R.string.task_saved))
+                                    snackbar.showSnackbar(taskSaved)
                                 }
                             }
                         },
@@ -182,7 +232,7 @@ private fun TasksScreen(
                                     scope.launch {
                                         withContext(Dispatchers.IO) { database.deleteTask(task.id) }
                                         reload()
-                                        snackbar.showSnackbar(context.getString(R.string.task_deleted))
+                                        snackbar.showSnackbar(taskDeleted)
                                     }
                                 }) {
                                     Text("×", style = MaterialTheme.typography.titleLarge, color = AppColors.Danger)

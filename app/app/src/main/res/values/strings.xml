@@ -13,4 +13,9 @@
     <string name="task_missing_description">Введите описание задачи</string>
     <string name="task_device_unknown">Устройство</string>
     <string name="task_back">Назад</string>
+    <string name="task_voice_input">Голосовой ввод</string>
+    <string name="task_voice_hint">Нажмите микрофон и продиктуйте задачу — текст подставится в поле ввода.</string>
+    <string name="task_voice_prompt">Продиктуйте описание задачи</string>
+    <string name="task_voice_unavailable">Голосовой ввод недоступен на этом устройстве: нет приложения распознавания речи</string>
+    <string name="task_voice_empty">Не удалось распознать речь, попробуйте ещё раз</string>
 </resources>
