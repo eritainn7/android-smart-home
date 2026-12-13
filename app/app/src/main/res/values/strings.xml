@@ -18,4 +18,9 @@
     <string name="task_voice_prompt">Продиктуйте описание задачи</string>
     <string name="task_voice_unavailable">Голосовой ввод недоступен на этом устройстве: нет приложения распознавания речи</string>
     <string name="task_voice_empty">Не удалось распознать речь, попробуйте ещё раз</string>
+    <string name="theme_confirm_title">Сменить тему?</string>
+    <string name="theme_confirm_message_blood">Интерфейс перекрасится в кроваво-красную палитру. Продолжить?</string>
+    <string name="theme_confirm_message_teal">Интерфейс вернётся к бирюзовой палитре. Продолжить?</string>
+    <string name="theme_confirm_apply">Сменить</string>
+    <string name="theme_confirm_cancel">Отмена</string>
 </resources>
