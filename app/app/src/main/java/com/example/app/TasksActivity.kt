@@ -47,7 +47,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.app.data.DeviceTask
 import com.example.app.data.TaskDatabase
-import com.example.app.ui.themes.AppColors
+import com.example.app.ui.ShakeToRecolor
+import com.example.app.ui.themes.LocalAppPalette
 import com.example.app.ui.themes.SmartHomeTheme
 import com.example.app.ui.voice.rememberVoiceRecognizer
 import kotlinx.coroutines.Dispatchers
@@ -63,6 +64,8 @@ class TasksActivity : ComponentActivity() {
             ?: getString(R.string.task_device_unknown)
         setContent {
             SmartHomeTheme {
+                // Тряска телефона предлагает сменить палитру: цвета меняются только после подтверждения.
+                ShakeToRecolor()
                 TasksScreen(
                     database = remember { TaskDatabase(applicationContext) },
                     deviceId = deviceId,
@@ -90,6 +93,8 @@ private fun TasksScreen(
     var tasks by remember { mutableStateOf<List<DeviceTask>>(emptyList()) }
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
+    // Цвета берём из палитры темы: тряска перекрашивает весь экран целиком.
+    val palette = LocalAppPalette.current
 
     // Строки читаем через stringResource в composable-скоупе, а в лямбдах/корутинах
     // используем уже готовый текст: context.getString() из LocalContext.current
@@ -121,7 +126,7 @@ private fun TasksScreen(
 
     LaunchedEffect(deviceId) { reload() }
     Scaffold(
-        modifier = Modifier.fillMaxSize().background(Brush.verticalGradient(AppColors.Gradient)),
+        modifier = Modifier.fillMaxSize().background(Brush.verticalGradient(palette.gradient)),
         containerColor = Color.Transparent,
         snackbarHost = { SnackbarHost(snackbar) }
     ) { padding ->
@@ -138,7 +143,7 @@ private fun TasksScreen(
                 }
                 Column(modifier = Modifier.weight(1f)) {
                     Text(stringResource(R.string.tasks_title), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = Color.White)
-                    Text(deviceName, color = AppColors.LightTeal)
+                    Text(deviceName, color = palette.accentLight)
                 }
                 Image(
                     painter = painterResource(R.drawable.ic_smart_home),
@@ -147,9 +152,9 @@ private fun TasksScreen(
                 )
             }
 
-            Card(colors = CardDefaults.cardColors(containerColor = AppColors.CardWhite)) {
+            Card(colors = CardDefaults.cardColors(containerColor = palette.card)) {
                 Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text(stringResource(R.string.tasks_subtitle), style = MaterialTheme.typography.titleMedium, color = AppColors.CardText)
+                    Text(stringResource(R.string.tasks_subtitle), style = MaterialTheme.typography.titleMedium, color = palette.cardText)
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.Bottom,
@@ -163,22 +168,22 @@ private fun TasksScreen(
                             placeholder = { Text(stringResource(R.string.task_description_hint)) },
                             minLines = 3,
                             colors = OutlinedTextFieldDefaults.colors(
-                                focusedBorderColor = AppColors.Primary,
-                                unfocusedBorderColor = AppColors.CardSubtext,
-                                focusedTextColor = AppColors.CardText,
-                                unfocusedTextColor = AppColors.CardText,
-                                cursorColor = AppColors.Primary,
-                                focusedLabelColor = AppColors.Primary,
-                                unfocusedLabelColor = AppColors.CardSubtext,
-                                focusedPlaceholderColor = AppColors.CardSubtext,
-                                unfocusedPlaceholderColor = AppColors.CardSubtext
+                                focusedBorderColor = palette.primary,
+                                unfocusedBorderColor = palette.cardSubtext,
+                                focusedTextColor = palette.cardText,
+                                unfocusedTextColor = palette.cardText,
+                                cursorColor = palette.primary,
+                                focusedLabelColor = palette.primary,
+                                unfocusedLabelColor = palette.cardSubtext,
+                                focusedPlaceholderColor = palette.cardSubtext,
+                                unfocusedPlaceholderColor = palette.cardSubtext
                             )
                         )
                         FilledIconButton(
                             onClick = startVoiceInput,
                             modifier = Modifier.size(56.dp),
                             colors = IconButtonDefaults.filledIconButtonColors(
-                                containerColor = AppColors.Primary,
+                                containerColor = palette.primary,
                                 contentColor = Color.White
                             )
                         ) {
@@ -191,7 +196,7 @@ private fun TasksScreen(
                     Text(
                         stringResource(R.string.task_voice_hint),
                         style = MaterialTheme.typography.bodySmall,
-                        color = AppColors.CardSubtext
+                        color = palette.cardSubtext
                     )
                     Button(
                         onClick = {
@@ -208,26 +213,26 @@ private fun TasksScreen(
                             }
                         },
                         modifier = Modifier.fillMaxWidth(),
-                        colors = ButtonDefaults.buttonColors(containerColor = AppColors.Primary, contentColor = Color.White)
+                        colors = ButtonDefaults.buttonColors(containerColor = palette.primary, contentColor = Color.White)
                     ) { Text(stringResource(R.string.task_save)) }
                 }
             }
 
-            Text(stringResource(R.string.task_list_title), style = MaterialTheme.typography.titleLarge, color = AppColors.TextSection)
+            Text(stringResource(R.string.task_list_title), style = MaterialTheme.typography.titleLarge, color = palette.textSection)
             if (tasks.isEmpty()) {
-                Text(stringResource(R.string.tasks_empty), color = AppColors.TextMuted)
+                Text(stringResource(R.string.tasks_empty), color = palette.textMuted)
             } else {
                 LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                     items(tasks, key = { it.id }) { task ->
                         Card(
                             modifier = Modifier.fillMaxWidth(),
-                            colors = CardDefaults.cardColors(containerColor = AppColors.CardWhite)
+                            colors = CardDefaults.cardColors(containerColor = palette.card)
                         ) {
                             Row(
                                 modifier = Modifier.fillMaxWidth().padding(14.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Text(task.description, modifier = Modifier.weight(1f), color = AppColors.CardText)
+                                Text(task.description, modifier = Modifier.weight(1f), color = palette.cardText)
                                 IconButton(onClick = {
                                     scope.launch {
                                         withContext(Dispatchers.IO) { database.deleteTask(task.id) }
@@ -235,7 +240,7 @@ private fun TasksScreen(
                                         snackbar.showSnackbar(taskDeleted)
                                     }
                                 }) {
-                                    Text("×", style = MaterialTheme.typography.titleLarge, color = AppColors.Danger)
+                                    Text("×", style = MaterialTheme.typography.titleLarge, color = palette.danger)
                                 }
                             }
                         }
